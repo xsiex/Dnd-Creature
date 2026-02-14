@@ -3,31 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>D&D Card Architect - Fixed Saves</title>
+    <title>D&D Card Architect - Epic Background</title>
     
+    <!-- Стили и библиотеки -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
 
     <style>
-        @media print {
-            @page { margin: 0.5cm; size: landscape; }
-            body { -webkit-print-color-adjust: exact; padding: 0; background: white; }
-            .print-hidden { display: none !important; }
-            .print-full { width: 100% !important; max-width: none !important; }
-            .print-no-shadow { box-shadow: none !important; }
-            .print-no-border { border: none !important; }
-            .interactive-hover { background: transparent !important; color: inherit !important; cursor: default !important; }
-            /* Hide roll buttons on print */
-            .roll-btn { display: none !important; }
-        }
         @import url('https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Noto+Sans:wght@400;700&display=swap');
         
         .font-serif { font-family: 'Libre Baskerville', serif; }
         .font-sans { font-family: 'Noto Sans', sans-serif; }
 
-        /* Custom scrollbar for editor */
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #f1f1f1; }
         ::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 4px; }
@@ -38,55 +28,288 @@
             0% { transform: translateX(100%); opacity: 0; }
             100% { transform: translateX(0); opacity: 1; }
         }
+        
+        .interactive-hover { cursor: pointer; transition: all 0.2s; }
+        .interactive-hover:hover { color: #dc2626; background-color: rgba(230, 154, 40, 0.1); border-radius: 4px; }
+
+        /* Глобальный фон */
+        body {
+            background-color: #1c1917;
+            background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://i.ibb.co/hJh6WXSZ/Dungeons-and-Dragons-Party-in-Chaos.webp');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+        }
     </style>
 </head>
-<body class="bg-stone-100 text-stone-800">
+<body class="text-stone-800">
     <div id="root"></div>
 
     <script type="text/babel">
         const { useState, useRef, useEffect, useMemo } = React;
 
-        // --- DICE LOGIC ---
+        // --- ГЕНЕРАТОР ИГРОВОГО РЕЖИМА ---
+        const generatePlayModeHTML = (creatureData) => {
+            const dataString = JSON.stringify(creatureData).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            
+            return `<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${creatureData.name} - Play Mode</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"><\/script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"><\/script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"><\/script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Noto+Sans:wght@400;700&display=swap');
+.font-serif { font-family: 'Libre Baskerville', serif; }
+.font-sans { font-family: 'Noto Sans', sans-serif; }
+.dice-anim { animation: slideIn 0.3s ease-out forwards; }
+@keyframes slideIn { 0% { transform: translateX(100%); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
+.interactive-hover { cursor: pointer; transition: all 0.2s; }
+.interactive-hover:hover { color: #dc2626; background-color: rgba(230, 154, 40, 0.1); border-radius: 4px; }
+body { 
+    background-color: #1c1917; 
+    background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://i.ibb.co/hJh6WXSZ/Dungeons-and-Dragons-Party-in-Chaos.webp');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+}
+</style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 overflow-x-hidden">
+<div id="root"></div>
+<script type="text/babel">
+    const creature = JSON.parse('${dataString}');
+    
+    const { useState, useMemo } = React;
+    
+    const Icon = ({name}) => {
+       if(name === 'D20') return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 7v10l10 5 10-5V7"/></svg>;
+       if(name === 'Pin') return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>;
+       if(name === 'Trash2') return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>;
+       return null;
+    };
+
+    const RichText = ({ text }) => {
+        if(!text) return null;
+        const formatLine = (str) => str.replace(/\\*\\*(.*?)\\*\\*/g, '<strong>$1</strong>').replace(/\\*(.*?)\\*/g, '<em>$1</em>');
+        return <span>{text.split('\\n').map((l,i) => {
+            if(l.trim().startsWith('- ') || l.trim().startsWith('• ')) return <li key={i} className="ml-4 list-disc" dangerouslySetInnerHTML={{__html: formatLine(l.replace(/^[-•]\\s+/, ''))}} />;
+            return <div key={i} className={i>0?"mt-1":""} dangerouslySetInnerHTML={{__html: formatLine(l)}} />;
+        })}</span>;
+    };
+
+    const rollDiceFormula = (formula) => {
+        let clean = formula.toLowerCase().replace(/\\s/g, '').replace(/к/g, 'd');
+        let total = 0, log = [], isCrit = false, isFumble = false;
+        try {
+            const ev = clean.replace(/(\\d+)d(\\d+)/g, (m, c, s) => {
+                let sub = 0, r = [];
+                const sides = parseInt(s);
+                for(let i=0; i<parseInt(c); i++) {
+                    const val = Math.floor(Math.random() * sides) + 1;
+                    r.push(val); sub += val;
+                    if(sides === 20) { if(val === 20) isCrit = true; if(val === 1) isFumble = true; }
+                }
+                log.push(m + ' (' + r.join(',') + ')');
+                return sub;
+            });
+            if (/^[\\d+\\-*/().\\s]+$/.test(ev)) total = Function('"use strict";return (' + ev + ')')();
+            else return { error: "Ошибка" };
+        } catch (e) { return { error: "Ошибка" }; }
+        
+        let colorClass = "text-white";
+        if(isCrit) colorClass = "text-green-400";
+        else if(isFumble) colorClass = "text-red-500";
+        
+        return { total, log: log.join(', ') || "Check", formula, colorClass };
+    };
+
+    const Viewer = () => {
+        const [rolls, setRolls] = useState([]);
+        
+        const handleRoll = (label, formula) => {
+            if(!formula) return;
+            const res = rollDiceFormula(formula);
+            const newRoll = { id: Date.now()+Math.random(), label, ...res, isPinned: false };
+            setRolls(p => [newRoll, ...p]);
+            setTimeout(() => setRolls(c => c.filter(r => r.id !== newRoll.id || r.isPinned)), 10000);
+        };
+        
+        const getMod = (s) => Math.floor((s-10)/2);
+        const formatMod = (m) => m >= 0 ? '+' + m : m;
+        const statNames = { str: 'СИЛ', dex: 'ЛОВ', con: 'ТЕЛ', int: 'ИНТ', wis: 'МДР', cha: 'ХАР' };
+        
+        const profBonus = useMemo(() => {
+             let v = 0; const s = String(creature.cr);
+             if(s.includes('/')) { const [n,d] = s.split('/'); v = parseInt(n)/parseInt(d); } else { v = parseFloat(s)||0; }
+             return 2 + Math.floor((Math.max(0, v-1)/4));
+        }, []);
+
+        const getSaveVal = (stat) => {
+            const m = getMod(creature[stat]);
+            const t = creature.saveProfs && creature.saveProfs[stat] ? m + profBonus : m;
+            return formatMod(t);
+        };
+
+        return (
+            <div className="flex justify-center items-center w-full min-h-screen">
+                <div className="w-[850px] max-w-full bg-[#fdf6e3] shadow-2xl rounded-lg border-4 border-double border-[#e8dcc5] text-[#58180d] font-serif relative overflow-hidden my-4">
+                    <div className="h-2 bg-[#b52a1d] w-full"></div>
+                    <div className="h-1 bg-[#e69a28] w-full mb-4"></div>
+                    <div className="px-6 pb-6">
+                        <div className="flex justify-between items-center gap-4 mb-4">
+                            <div className="flex-1 flex flex-col justify-center">
+                                <h1 className="text-4xl font-bold font-serif leading-tight tracking-wide break-words">{creature.name}</h1>
+                                <p className="italic text-black font-sans text-base mt-1">{creature.sizeType}</p>
+                            </div>
+                            {creature.image && <div className="w-[4.5rem] h-[4.5rem] shrink-0 relative rounded-lg bg-[#fdf6e3] overflow-hidden"><img src={creature.image} className="w-full h-full object-cover mix-blend-multiply" /></div>}
+                        </div>
+                        <svg height="6" width="100%" className="mb-4 fill-[#922610]"><polyline points="0,0 850,3 0,6"></polyline></svg>
+                        <div className="flex flex-col md:flex-row gap-8 items-stretch">
+                            <div className="md:w-[45%] font-sans text-sm text-[#922610] border-r-0 md:border-r-2 border-[#e69a28]/30 md:pr-6">
+                                <div className="space-y-1 text-base mb-4 text-[#922610]">
+                                    <div className="flex justify-between border-b border-[#922610]/20 pb-1"><span className="font-bold text-black">Класс Доспеха</span> <span className="text-black">{creature.ac} <span className="text-[#58180d] font-normal italic text-sm">({creature.acSource})</span></span></div>
+                                    <div className="flex justify-between border-b border-[#922610]/20 pb-1"><span className="font-bold text-black">Хиты</span> <span className="text-black">{creature.hp} <span className="text-[#58180d] font-normal text-sm">({creature.hpFormula})</span></span></div>
+                                    <div className="flex justify-between border-b border-[#922610]/20 pb-1"><span className="font-bold text-black">Скорость</span> <span className="text-black">{creature.speed}</span></div>
+                                    <div className="flex justify-between border-b border-[#922610]/20 pb-1 interactive-hover" onClick={() => handleRoll('Инициатива', '1к20'+formatMod(getMod(creature.dex)))}><span className="font-bold text-black">Инициатива</span> <span className="text-black font-mono">{formatMod(getMod(creature.dex))}</span></div>
+                                </div>
+                                <div className="grid grid-cols-3 gap-y-3 gap-x-2 text-center mb-4 bg-[#e69a28]/10 p-3 rounded">
+                                    {Object.keys(statNames).map(s => {
+                                        const mod = getMod(creature[s]);
+                                        return (
+                                            <div key={s} className="flex flex-col items-center">
+                                                <div className="font-bold text-base uppercase text-[#58180d] interactive-hover" onClick={() => handleRoll(statNames[s], '1к20'+formatMod(mod))}>{statNames[s]}</div>
+                                                <div className="text-black font-normal text-base">{creature[s]} ({formatMod(mod)})</div>
+                                                <div className="mt-1 text-sm text-[#58180d] font-bold bg-[#fdf6e3] px-3 py-0.5 rounded-full border border-[#58180d]/40 shadow-sm interactive-hover" onClick={() => handleRoll('Спас '+statNames[s], '1к20'+getSaveVal(s))}>Спас: {getSaveVal(s)}</div>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                                {creature.skillsList && <div className="mb-4 text-black"><span className="font-bold text-[#58180d] block mb-1">Навыки</span><div className="flex flex-col gap-1">{creature.skillsList.map((sk,i) => <div key={i} className="flex justify-between text-sm px-2 py-0.5 rounded interactive-hover" onClick={() => handleRoll(sk.name, '1к20'+formatMod(sk.val))}><span>{sk.name}</span><span className="font-mono">{formatMod(sk.val)}</span></div>)}</div></div>}
+                                <div className="space-y-1 mb-4 text-black">
+                                    {creature.senses && <div><span className="font-bold text-[#58180d]">Чувства</span> {creature.senses}</div>}
+                                    {creature.languages && <div><span className="font-bold text-[#58180d]">Языки</span> {creature.languages}</div>}
+                                    <div className="mt-2 flex gap-4 text-[#58180d]"><span className="font-bold">Опасность {creature.cr}</span><span>({creature.xp} XP)</span><span>Бонус +{profBonus}</span></div>
+                                </div>
+                                {creature.traits.map((trait,i) => (
+                                    <div key={i} className="mb-2 leading-snug text-black">
+                                        <span className="font-bold italic text-[#58180d]">{trait.name}.</span> <RichText text={trait.desc} />
+                                        {trait.rolls && trait.rolls.length > 0 && (<div className="flex flex-wrap gap-2 mt-1">{trait.rolls.map((roll,ri)=>(<button key={ri} className="text-xs bg-[#58180d] text-[#fdf6e3] px-2 py-0.5 rounded hover:bg-red-900 flex gap-1 items-center" onClick={()=>handleRoll(roll.label, roll.formula)}><Icon name="D20"/> {roll.label}</button>))}</div>)}
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="md:w-[55%] flex flex-col gap-6">
+                                {creature.actions.length > 0 && <div>
+                                    <h3 className="text-2xl font-serif text-[#58180d] border-b-2 border-[#58180d] mb-3 pb-1">Действия</h3>
+                                    <div className="space-y-4 font-sans text-black text-sm leading-relaxed">
+                                        {creature.actions.map((act, i) => (
+                                            <div key={i}>
+                                                <span className="font-bold italic text-[#58180d] text-base">{act.name}.</span> <RichText text={act.desc} />
+                                                {act.rolls && act.rolls.length > 0 && (<div className="flex flex-wrap gap-2 mt-2">{act.rolls.map((roll, ri) => (
+                                                    <button key={ri} className="text-xs font-bold border border-[#58180d] text-[#58180d] px-2 py-1 rounded hover:bg-[#58180d] hover:text-[#fdf6e3] transition-colors flex items-center gap-1 shadow-sm leading-tight text-left" onClick={() => handleRoll(roll.label, roll.formula)}>
+                                                        <Icon name="D20"/> <div><span>{roll.label}</span><span className="block text-[9px] opacity-75 font-normal">{roll.formula}</span></div>
+                                                    </button>
+                                                ))}</div>)}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>}
+                                {creature.reactions.length > 0 && <div>
+                                    <h3 className="text-2xl font-serif text-[#58180d] border-b-2 border-[#58180d] mb-3 pb-1">Реакции</h3>
+                                    <div className="space-y-4 font-sans text-black text-sm leading-relaxed">
+                                        {creature.reactions.map((act, i) => (
+                                            <div key={i}>
+                                                <span className="font-bold italic text-[#58180d] text-base">{act.name}.</span> <RichText text={act.desc} />
+                                                {act.rolls && act.rolls.length > 0 && (<div className="flex flex-wrap gap-2 mt-2">{act.rolls.map((roll, ri) => (
+                                                    <button key={ri} className="text-xs font-bold border border-[#58180d] text-[#58180d] px-2 py-1 rounded hover:bg-[#58180d] hover:text-[#fdf6e3] transition-colors flex items-center gap-1 shadow-sm leading-tight text-left" onClick={() => handleRoll(roll.label, roll.formula)}>
+                                                        <Icon name="D20"/> <div><span>{roll.label}</span><span className="block text-[9px] opacity-75 font-normal">{roll.formula}</span></div>
+                                                    </button>
+                                                ))}</div>)}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="h-1 bg-[#e69a28] w-full mt-2"></div>
+                    <div className="h-2 bg-[#b52a1d] w-full"></div>
+                </div>
+                <div className="fixed bottom-4 right-4 flex flex-col-reverse gap-2 z-50 pointer-events-none">
+                  {rolls.map(roll => (
+                      <div key={roll.id} className={'w-80 bg-stone-900 text-stone-100 p-4 rounded-lg shadow-2xl border-l-4 pointer-events-auto dice-anim ' + (roll.isPinned ? 'border-yellow-500' : 'border-red-600')}>
+                          <div className="flex justify-between items-start mb-2">
+                              <span className="text-xs uppercase font-bold text-stone-400">{roll.label}</span>
+                              <div className="flex gap-2">
+                                  <button onClick={() => setRolls(p => p.map(r => r.id===roll.id ? {...r, isPinned: !r.isPinned} : r))} className={roll.isPinned ? 'text-yellow-500' : 'text-stone-600 hover:text-stone-400'}><Icon name="Pin"/></button>
+                                  <button onClick={() => setRolls(p => p.filter(r => r.id!==roll.id))} className="text-stone-500 hover:text-white"><Icon name="Trash2"/></button>
+                              </div>
+                          </div>
+                          {roll.error ? <div className="text-red-400 font-bold">{roll.error}</div> : <><div className={"text-3xl font-bold mb-1 " + roll.colorClass}>{roll.total}</div><div className="text-xs text-stone-400 font-mono break-all">{roll.log}</div><div className="text-[10px] text-stone-500 mt-1 text-right">{roll.formula}</div></>}
+                      </div>
+                  ))}
+                </div>
+            </div>
+        );
+    };
+    
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<Viewer />);
+<\/script></body></html>`;
+        };
+
+        // --- ЛОГИКА ОСНОВНОГО ПРИЛОЖЕНИЯ ---
         const rollDiceFormula = (formula) => {
             let cleanFormula = formula.toLowerCase().replace(/\s/g, '').replace(/к/g, 'd');
-            
             let total = 0;
             let log = [];
+            let isCrit = false;
+            let isFumble = false;
 
             try {
                 const evaluatedExpr = cleanFormula.replace(/(\d+)d(\d+)/g, (match, count, sides) => {
                     let subTotal = 0;
                     let rolls = [];
+                    const s = parseInt(sides);
                     for(let i=0; i<parseInt(count); i++) {
-                        const roll = Math.floor(Math.random() * parseInt(sides)) + 1;
+                        const roll = Math.floor(Math.random() * s) + 1;
                         rolls.push(roll);
                         subTotal += roll;
+                        // Crit/Fumble logic for d20
+                        if (s === 20) {
+                            if (roll === 20) isCrit = true;
+                            if (roll === 1) isFumble = true;
+                        }
                     }
                     log.push(`${match} (${rolls.join(',')})`);
                     return subTotal;
                 });
                 
                 if (/^[\d+\-*/().\s]+$/.test(evaluatedExpr)) {
-                    // eslint-disable-next-line no-new-func
+                    // eslint-disable-next-line
                     total = Function('"use strict";return (' + evaluatedExpr + ')')();
-                } else {
-                    return { error: "Неверная формула" };
-                }
-            } catch (e) {
-                return { error: "Ошибка формулы" };
-            }
+                } else { return { error: "Ошибка" }; }
+            } catch (e) { return { error: "Ошибка" }; }
+            
+            let colorClass = "text-white";
+            if (isCrit) colorClass = "text-green-400";
+            else if (isFumble) colorClass = "text-red-500";
 
-            return { total, log: log.join(', ') || "Check", formula };
+            return { total, log: log.join(', ') || "Check", formula, colorClass };
         };
 
-        // --- ICONS ---
         const Icon = ({ name, size = 18, className = "" }) => {
             const icons = {
                 Shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>,
                 Activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>,
                 Upload: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></>,
                 Save: <><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></>,
-                Printer: <><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></>,
+                Image: <><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></>,
+                Export: <><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></>,
                 Plus: <><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>,
                 Trash2: <><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></>,
                 Swords: <><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="16" y1="3" x2="14" y2="5"/><line x1="21" y1="8" x2="19" y2="10"/><line x1="8" y1="14" x2="6" y2="11"/></>,
@@ -97,14 +320,9 @@
                 List: <><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></>,
                 Pin: <><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></>
             };
-            return (
-                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                    {icons[name]}
-                </svg>
-            );
+            return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{icons[name]}</svg>;
         };
 
-        // --- MARKDOWN ---
         const RichText = ({ text, className }) => {
             const parseMarkdown = (input) => {
                 if(!input) return [];
@@ -116,13 +334,7 @@
                     return <div key={i} className={i > 0 ? "mt-1" : ""} dangerouslySetInnerHTML={{__html: formatLine(line)}} />;
                 });
             };
-
-            const formatLine = (str) => {
-                let formatted = str.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-                formatted = formatted.replace(/\*(.*?)\*/g, '<em>$1</em>');
-                return formatted;
-            };
-
+            const formatLine = (str) => str.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>');
             return <div className={className}>{parseMarkdown(text)}</div>;
         };
 
@@ -133,8 +345,6 @@
                 <button onClick={() => onInsert('- ', '')} className="p-1 hover:bg-stone-200 rounded text-stone-600" title="Список"><Icon name="List" size={14}/></button>
             </div>
         );
-
-        // --- SUB-COMPONENTS ---
 
         const StatBlockEditor = ({ label, value, onChange, isSaveProf, onSaveToggle }) => {
           const mod = Math.floor((value - 10) / 2);
@@ -156,151 +366,102 @@
              const ref = useRef(null);
              const handleInsert = (prefix, suffix) => {
                  const el = ref.current;
+                 const text = el.value;
                  const start = el.selectionStart;
                  const end = el.selectionEnd;
-                 const text = el.value;
-                 const before = text.substring(0, start);
-                 const selection = text.substring(start, end);
-                 const after = text.substring(end);
-                 const newValue = before + prefix + selection + suffix + after;
+                 const newValue = text.substring(0, start) + prefix + text.substring(start, end) + suffix + text.substring(end);
                  onChange(newValue);
-                 setTimeout(() => {
-                     el.focus();
-                     el.setSelectionRange(start + prefix.length, end + prefix.length);
-                 }, 0);
+                 setTimeout(() => { el.focus(); el.setSelectionRange(start + prefix.length, end + prefix.length); }, 0);
              };
-
              return (
                  <div className="w-full">
                      <EditorToolbar onInsert={handleInsert} />
-                     <textarea 
-                        ref={ref}
-                        placeholder={placeholder} 
-                        value={value} 
-                        onChange={(e) => onChange(e.target.value)} 
-                        className="w-full text-sm text-stone-700 bg-transparent resize-y border-l-2 border-stone-200 pl-2 focus:outline-none focus:border-red-700 min-h-[60px]"
-                        rows={rows}
-                     />
+                     <textarea ref={ref} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} className="w-full text-sm text-stone-700 bg-transparent resize-y border-l-2 border-stone-200 pl-2 focus:outline-none focus:border-red-700 min-h-[60px]" rows={rows} />
                  </div>
              )
         };
 
-        const ActionInput = ({ action, index, onChange, onRemove, onAddRoll, onRemoveRoll }) => (
+        const ActionInput = ({ action, index, onChange, onRemove }) => (
           <div className="mb-4 p-3 bg-stone-50 border border-stone-200 rounded-md group hover:border-stone-400 transition-colors">
             <div className="flex justify-between items-start mb-2">
               <input type="text" placeholder="Название" value={action.name} onChange={(e) => onChange(index, 'name', e.target.value)} className="font-bold text-stone-800 bg-transparent border-b border-stone-300 w-full mr-2 focus:outline-none focus:border-red-700"/>
               <button onClick={() => onRemove(index)} className="text-stone-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"><Icon name="Trash2" size={16} /></button>
             </div>
-            
-            <TextAreaWithToolbar value={action.desc} onChange={(val) => onChange(index, 'desc', val)} placeholder="Описание (поддерживает **жирный**, *курсив*, - списки)" />
-            
+            <TextAreaWithToolbar value={action.desc} onChange={(val) => onChange(index, 'desc', val)} placeholder="Описание" />
             <div className="mt-3 pl-2 border-l border-stone-300">
                 <span className="text-xs text-stone-400 uppercase font-bold">Кнопки бросков</span>
                 {action.rolls && action.rolls.map((roll, rIdx) => (
                     <div key={rIdx} className="flex gap-2 mt-1 items-center">
-                        <input type="text" placeholder="Метка (Атака)" value={roll.label} onChange={(e) => {
-                            const newRolls = [...action.rolls];
-                            newRolls[rIdx].label = e.target.value;
-                            onChange(index, 'rolls', newRolls);
+                        <input type="text" placeholder="Метка" value={roll.label} onChange={(e) => {
+                            const newRolls = [...action.rolls]; newRolls[rIdx].label = e.target.value; onChange(index, 'rolls', newRolls);
                         }} className="w-1/3 text-xs p-1 border rounded bg-white" />
-                        <input type="text" placeholder="Формула (1к20+5)" value={roll.formula} onChange={(e) => {
-                            const newRolls = [...action.rolls];
-                            newRolls[rIdx].formula = e.target.value;
-                            onChange(index, 'rolls', newRolls);
+                        <input type="text" placeholder="Формула" value={roll.formula} onChange={(e) => {
+                            const newRolls = [...action.rolls]; newRolls[rIdx].formula = e.target.value; onChange(index, 'rolls', newRolls);
                         }} className="w-1/2 text-xs p-1 border rounded bg-white font-mono" />
-                        <button onClick={() => {
-                             const newRolls = action.rolls.filter((_, i) => i !== rIdx);
-                             onChange(index, 'rolls', newRolls);
-                        }} className="text-red-400 hover:text-red-600"><Icon name="Trash2" size={14} /></button>
+                        <button onClick={() => { onChange(index, 'rolls', action.rolls.filter((_, i) => i !== rIdx)); }} className="text-red-400 hover:text-red-600"><Icon name="Trash2" size={14} /></button>
                     </div>
                 ))}
-                <button onClick={() => {
-                    const newRolls = [...(action.rolls || []), { label: '', formula: '' }];
-                    onChange(index, 'rolls', newRolls);
-                }} className="text-xs text-blue-600 hover:underline mt-1 flex items-center gap-1">+ Добавить кнопку броска</button>
+                <button onClick={() => { onChange(index, 'rolls', [...(action.rolls || []), { label: '', formula: '' }]); }} className="text-xs text-blue-600 hover:underline mt-1 flex items-center gap-1">+ Добавить кнопку броска</button>
             </div>
           </div>
         );
 
         const SkillInput = ({ skill, index, onChange, onRemove }) => (
              <div className="flex gap-2 items-center mb-2">
-                 <input type="text" placeholder="Название (Скрытность)" value={skill.name} onChange={(e) => onChange(index, 'name', e.target.value)} className="flex-1 p-1 border-b bg-transparent text-sm" />
+                 <input type="text" placeholder="Название" value={skill.name} onChange={(e) => onChange(index, 'name', e.target.value)} className="flex-1 p-1 border-b bg-transparent text-sm" />
                  <input type="number" placeholder="+0" value={skill.val} onChange={(e) => onChange(index, 'val', parseInt(e.target.value)||0)} className="w-16 p-1 border-b bg-transparent text-sm text-center font-mono" />
                  <button onClick={() => onRemove(index)} className="text-stone-400 hover:text-red-600"><Icon name="Trash2" size={14}/></button>
              </div>
         );
+        
+        // Compact Header Stat
+        const HeaderStat = ({ icon, label, value, sub, onClick }) => (
+            <div 
+                className={"flex flex-col items-center px-4 " + (onClick ? "cursor-pointer group hover:bg-[#e69a28]/10 transition-colors" : "")} 
+                onClick={onClick}
+            >
+                <div className={"text-2xl mb-1 " + (onClick ? "group-hover:scale-110 transition-transform duration-200" : "")}>{icon}</div>
+                <div className={"text-xl font-bold leading-none text-[#58180d] " + (onClick ? "group-hover:text-red-700" : "")}>{value}</div>
+                <div className="text-[10px] uppercase font-bold tracking-wider text-[#922610] mt-1">{label}</div>
+                {sub && <div className="text-[9px] leading-tight italic opacity-80 text-black max-w-[100px] break-words text-center">{sub}</div>}
+            </div>
+        );
 
         // --- MAIN APP ---
-
         function App() {
           const fileInputRef = useRef(null);
           const [rolls, setRolls] = useState([]);
           
           const defaultCreature = {
-            name: "Гоблин-разбойник",
-            sizeType: "Маленький гуманоид (гоблиноид), нейтрально-злой",
-            ac: 15,
-            acSource: "кожаный доспех, щит",
-            hp: 7,
-            hpFormula: "2к6",
-            speed: "30 фт.",
-            str: 8,
-            dex: 14,
-            con: 10,
-            int: 10,
-            wis: 8,
-            cha: 8,
+            name: "Гоблин-разбойник", sizeType: "Маленький гуманоид (гоблиноид), нейтрально-злой",
+            ac: 15, acSource: "кожаный доспех, щит", hp: 7, hpFormula: "2к6", speed: "30 фт.",
+            str: 8, dex: 14, con: 10, int: 10, wis: 8, cha: 8,
             saveProfs: { str: false, dex: false, con: false, int: false, wis: false, cha: false },
-            skillsList: [
-                { name: "Скрытность", val: 6 }
-            ],
-            senses: "Темное зрение 60 фт., Пассивная внимательность 9",
-            languages: "Общий, Гоблинский",
-            cr: "1/4",
-            xp: "50",
-            image: null,
-            traits: [
-              { name: "Проворство", desc: "Гоблин может бонусным действием в каждом своём ходу совершить действие Отход или Засада.", rolls: [] }
-            ],
+            skillsList: [{ name: "Скрытность", val: 6 }],
+            senses: "Темное зрение 60 фт., Пассивная внимательность 9", languages: "Общий, Гоблинский", cr: "1/4", xp: "50", 
+            traits: [{ name: "Проворство", desc: "Гоблин может бонусным действием в каждом своём ходу совершить действие Отход или Засада.", rolls: [] }],
             actions: [
               { name: "Ятаган", desc: "Рукопашная атака оружием: +4 к попаданию, досягаемость 5 фт., одна цель.\n*Попадание:* Рубящий урон 5 (1к6 + 2).", rolls: [{label:"Попадание", formula:"1к20+4"}, {label:"Урон", formula:"1к6+2"}] },
               { name: "Короткий лук", desc: "Дальнобойная атака оружием: +4 к попаданию, дистанция 80/320 фт., одна цель.\n*Попадание:* Колющий урон 5 (1к6 + 2).", rolls: [{label:"Попадание", formula:"1к20+4"}, {label:"Урон", formula:"1к6+2"}] }
-            ],
-            reactions: []
+            ], reactions: []
           };
 
           const [creature, setCreature] = useState(defaultCreature);
 
-          // State Handlers
+          // Logic
           const handleChange = (f, v) => setCreature(p => ({ ...p, [f]: v }));
-          const handleArrayChange = (arr, i, f, v) => {
-            const newArr = [...creature[arr]];
-            newArr[i][f] = v;
-            setCreature(p => ({ ...p, [arr]: newArr }));
-          };
+          const handleArrayChange = (arr, i, f, v) => { const newArr = [...creature[arr]]; newArr[i][f] = v; setCreature(p => ({ ...p, [arr]: newArr })); };
           const addArrayItem = (arr) => setCreature(p => ({ ...p, [arr]: [...p[arr], { name: "", desc: "", rolls: [] }] }));
           const removeArrayItem = (arr, i) => setCreature(p => ({ ...p, [arr]: p[arr].filter((_, idx) => idx !== i) }));
-          
           const addSkill = () => setCreature(p => ({ ...p, skillsList: [...(p.skillsList||[]), {name: "", val: 0}] }));
-          const updateSkill = (i, f, v) => {
-              const newList = [...creature.skillsList];
-              newList[i][f] = v;
-              setCreature(p => ({...p, skillsList: newList}));
-          };
+          const updateSkill = (i, f, v) => { const newList = [...creature.skillsList]; newList[i][f] = v; setCreature(p => ({...p, skillsList: newList})); };
           const removeSkill = (i) => setCreature(p => ({...p, skillsList: p.skillsList.filter((_, idx) => idx !== i) }));
-
           const getMod = (score) => Math.floor((score - 10)/2);
           const formatMod = (m) => m >= 0 ? `+${m}` : `${m}`;
-
+          
           const profBonus = useMemo(() => {
-             let crVal = 0;
-             const crStr = String(creature.cr);
-             if (crStr.includes('/')) {
-                 const [num, den] = crStr.split('/');
-                 crVal = parseInt(num) / parseInt(den);
-             } else {
-                 crVal = parseFloat(crStr) || 0;
-             }
+             let crVal = 0; const crStr = String(creature.cr);
+             if (crStr.includes('/')) { const [num, den] = crStr.split('/'); crVal = parseInt(num) / parseInt(den); } else { crVal = parseFloat(crStr) || 0; }
              return 2 + Math.floor((Math.max(0, crVal - 1) / 4));
           }, [creature.cr]);
 
@@ -310,91 +471,79 @@
               return formatMod(total);
           };
           
-          // --- ROLLING LOGIC ---
           const handleRoll = (label, formula) => {
               if(!formula) return;
               const result = rollDiceFormula(formula);
-              const newRoll = {
-                  id: Date.now() + Math.random(),
-                  label,
-                  ...result,
-                  timestamp: Date.now(),
-                  isPinned: false
-              };
-              
-              setRolls(prev => [newRoll, ...prev]); // Add to top of array (will be bottom of stack visually)
-              
-              // Auto dismiss
-              setTimeout(() => {
-                  setRolls(currentRolls => currentRolls.filter(r => r.id !== newRoll.id || r.isPinned));
-              }, 10000);
+              const newRoll = { id: Date.now() + Math.random(), label, ...result, timestamp: Date.now(), isPinned: false };
+              setRolls(prev => [newRoll, ...prev]);
+              setTimeout(() => { setRolls(current => current.filter(r => r.id !== newRoll.id || r.isPinned)); }, 10000);
           };
 
-          const togglePin = (id) => {
-              setRolls(prev => prev.map(r => r.id === id ? { ...r, isPinned: !r.isPinned } : r));
-          };
-
-          const removeRoll = (id) => {
-              setRolls(prev => prev.filter(r => r.id !== id));
-          };
-
+          const togglePin = (id) => setRolls(prev => prev.map(r => r.id === id ? { ...r, isPinned: !r.isPinned } : r));
+          const removeRoll = (id) => setRolls(prev => prev.filter(r => r.id !== id));
           const statNames = { str: 'СИЛ', dex: 'ЛОВ', con: 'ТЕЛ', int: 'ИНТ', wis: 'МДР', cha: 'ХАР' };
           
-          const handleImageUpload = (e) => {
-            const file = e.target.files[0];
-            if(file){
-                const r = new FileReader();
-                r.onloadend=()=>handleChange('image', r.result);
-                r.readAsDataURL(file);
-                e.target.value = '';
-            }
+          // EXPORT HANDLERS
+          const exportJSON = () => { const a = document.createElement('a'); a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(creature)); a.download = `${creature.name}.json`; a.click(); };
+          const importJSON = (e) => { const file = e.target.files[0]; if(!file)return; const r = new FileReader(); r.onload=(evt)=>{ try{setCreature(JSON.parse(evt.target.result))}catch(e){alert("Ошибка")}}; r.readAsText(file); };
+          
+          const exportPNG = async () => {
+              const element = document.getElementById('card-preview');
+              if(!element) return;
+              const canvas = await html2canvas(element, { 
+                  scale: 2, 
+                  backgroundColor: null,
+                  scrollY: -window.scrollY, // Fix for shifting text issue
+                  useCORS: true,
+                  onclone: (clonedDoc) => {
+                      // Fix rendering issues in hidden clone
+                      const buttons = clonedDoc.querySelectorAll('.roll-btn');
+                      buttons.forEach(b => {
+                          b.style.display = 'inline-flex';
+                          b.style.alignItems = 'center';
+                      });
+                  }
+              });
+              const a = document.createElement('a');
+              a.href = canvas.toDataURL("image/png");
+              a.download = `${creature.name}.png`;
+              a.click();
           };
-          const handleRemoveImage = () => { handleChange('image', null); if(fileInputRef.current) fileInputRef.current.value = ''; };
 
-          const exportJSON = () => {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(creature));
-            const a = document.createElement('a');
-            a.href = dataStr; a.download = `${creature.name}.json`;
-            a.click();
-          };
-          const importJSON = (e) => {
-             const file = e.target.files[0];
-             if(!file)return;
-             const r = new FileReader();
-             r.onload=(evt)=>{ try{setCreature(JSON.parse(evt.target.result))}catch(e){alert("Ошибка")}};
-             r.readAsText(file);
+          const exportPlayHTML = () => {
+              const htmlContent = generatePlayModeHTML(creature);
+              const blob = new Blob([htmlContent], { type: 'text/html' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `${creature.name}-play.html`;
+              a.click();
+              URL.revokeObjectURL(url);
           };
 
           return (
-            <div className="min-h-screen font-sans pb-10 bg-stone-100">
-              
-              {/* Toolbar */}
+            <div className="min-h-screen font-sans pb-10">
               <div className="bg-stone-900 text-stone-200 p-4 shadow-lg print-hidden sticky top-0 z-50">
                 <div className="max-w-7xl mx-auto flex flex-wrap gap-4 justify-between items-center">
-                  <div className="flex items-center gap-2">
-                    <Icon name="Shield" className="text-red-600" size={24} />
-                    <h1 className="text-xl font-bold tracking-wider">D&D Card Architect</h1>
-                  </div>
+                  <div className="flex items-center gap-2"><Icon name="Shield" className="text-red-600" size={24} /><h1 className="text-xl font-bold tracking-wider">D&D Card Architect</h1></div>
                   <div className="flex gap-2">
                     <button onClick={() => document.getElementById('json-upload').click()} className="flex items-center gap-2 px-3 py-1.5 text-sm bg-stone-800 hover:bg-stone-700 rounded transition-colors"><Icon name="Upload"/> Загрузить</button>
                     <input id="json-upload" type="file" accept=".json" className="hidden" onChange={importJSON} />
                     <button onClick={exportJSON} className="flex items-center gap-2 px-3 py-1.5 text-sm bg-stone-800 hover:bg-stone-700 rounded transition-colors"><Icon name="Save"/> Сохранить</button>
-                    <button onClick={() => window.print()} className="flex items-center gap-2 px-4 py-1.5 text-sm bg-red-700 hover:bg-red-600 text-white font-bold rounded shadow transition-colors"><Icon name="Printer"/> Печать</button>
+                    <button onClick={exportPlayHTML} className="flex items-center gap-2 px-3 py-1.5 text-sm bg-blue-700 hover:bg-blue-600 text-white font-bold rounded shadow transition-colors"><Icon name="Export"/> HTML (Игровой)</button>
+                    <button onClick={exportPNG} className="flex items-center gap-2 px-4 py-1.5 text-sm bg-red-700 hover:bg-red-600 text-white font-bold rounded shadow transition-colors"><Icon name="Image"/> PNG</button>
                   </div>
                 </div>
               </div>
 
               <div className="max-w-screen-2xl mx-auto p-4 flex flex-col xl:flex-row gap-8 mt-4">
-                
-                {/* --- EDITOR (Left) --- */}
+                {/* EDITOR */}
                 <div className="w-full xl:w-1/3 space-y-6 print-hidden">
-                  
-                  {/* Basic */}
-                  <section className="bg-white p-5 rounded-xl shadow-sm border border-stone-200">
+                  <section className="bg-white/90 p-5 rounded-xl shadow-sm border border-stone-200">
                     <h2 className="text-lg font-bold text-stone-700 mb-4 flex items-center gap-2"><Icon name="Activity"/> Основное</h2>
                     <div className="space-y-3">
                       <input type="text" placeholder="Имя" value={creature.name} onChange={(e) => handleChange('name', e.target.value)} className="w-full font-bold p-2 border rounded border-stone-300"/>
-                      <input type="text" placeholder="Тип (напр. Средний гуманоид)" value={creature.sizeType} onChange={(e) => handleChange('sizeType', e.target.value)} className="w-full p-2 border rounded border-stone-300"/>
+                      <input type="text" placeholder="Тип" value={creature.sizeType} onChange={(e) => handleChange('sizeType', e.target.value)} className="w-full p-2 border rounded border-stone-300"/>
                       <div className="grid grid-cols-3 gap-2">
                          <div><label className="text-xs text-stone-500">КД</label><input type="number" value={creature.ac} onChange={(e)=>handleChange('ac',e.target.value)} className="w-full p-2 border rounded"/></div>
                          <div><label className="text-xs text-stone-500">ХП</label><input type="number" value={creature.hp} onChange={(e)=>handleChange('hp',e.target.value)} className="w-full p-2 border rounded"/></div>
@@ -405,309 +554,202 @@
                     </div>
                   </section>
 
-                  {/* Stats Editor */}
-                  <section className="bg-white p-5 rounded-xl shadow-sm border border-stone-200">
-                    <h3 className="text-sm font-bold text-stone-500 mb-2">Характеристики и Спасброски</h3>
+                  <section className="bg-white/90 p-5 rounded-xl shadow-sm border border-stone-200">
+                    <h3 className="text-sm font-bold text-stone-500 mb-2">Характеристики</h3>
                     <div className="grid grid-cols-6 gap-1">
                       {['str','dex','con','int','wis','cha'].map(s => (
-                        <StatBlockEditor 
-                            key={s} 
-                            label={statNames[s]} 
-                            value={creature[s]} 
-                            onChange={(v)=>handleChange(s,v)}
-                            isSaveProf={creature.saveProfs?.[s]}
-                            onSaveToggle={() => setCreature(p => ({...p, saveProfs: {...p.saveProfs, [s]: !p.saveProfs[s]}}))}
-                        />
+                        <StatBlockEditor key={s} label={statNames[s]} value={creature[s]} onChange={(v)=>handleChange(s,v)} isSaveProf={creature.saveProfs?.[s]} onSaveToggle={() => setCreature(p => ({...p, saveProfs: {...p.saveProfs, [s]: !p.saveProfs[s]}}))} />
                       ))}
                     </div>
                   </section>
                   
-                  {/* Skills Editor */}
-                  <section className="bg-white p-5 rounded-xl shadow-sm border border-stone-200">
-                     <div className="flex justify-between items-center mb-2">
-                         <h3 className="text-sm font-bold text-stone-500">Навыки</h3>
-                         <button onClick={addSkill} className="text-blue-600 hover:bg-blue-50 p-1 rounded"><Icon name="Plus" size={14}/></button>
-                     </div>
-                     {(creature.skillsList || []).map((sk, i) => (
-                         <SkillInput key={i} index={i} skill={sk} onChange={updateSkill} onRemove={removeSkill} />
-                     ))}
+                  <section className="bg-white/90 p-5 rounded-xl shadow-sm border border-stone-200">
+                     <div className="flex justify-between items-center mb-2"><h3 className="text-sm font-bold text-stone-500">Навыки</h3><button onClick={addSkill} className="text-blue-600 hover:bg-blue-50 p-1 rounded"><Icon name="Plus" size={14}/></button></div>
+                     {(creature.skillsList || []).map((sk, i) => <SkillInput key={i} index={i} skill={sk} onChange={updateSkill} onRemove={removeSkill} />)}
                   </section>
 
-                  {/* Actions & Reactions Editor */}
-                  <section className="bg-white p-5 rounded-xl shadow-sm border border-stone-200 max-h-[600px] overflow-y-auto">
+                  <section className="bg-white/90 p-5 rounded-xl shadow-sm border border-stone-200 max-h-[600px] overflow-y-auto">
                      <div className="flex justify-between mb-2"><h3 className="font-bold text-stone-700">Особенности</h3><button onClick={()=>addArrayItem('traits')} className="bg-stone-100 p-1 rounded"><Icon name="Plus" size={16}/></button></div>
                      {creature.traits.map((t,i)=><ActionInput key={'tr'+i} index={i} action={t} onChange={(idx,f,v)=>handleArrayChange('traits',idx,f,v)} onRemove={(idx)=>removeArrayItem('traits',idx)} />)}
-                     
                      <div className="flex justify-between mb-2 mt-6 pt-4 border-t"><h3 className="font-bold text-stone-700 flex gap-2"><Icon name="Swords" size={18}/> Действия</h3><button onClick={()=>addArrayItem('actions')} className="bg-stone-100 p-1 rounded"><Icon name="Plus" size={16}/></button></div>
                      {creature.actions.map((t,i)=><ActionInput key={'ac'+i} index={i} action={t} onChange={(idx,f,v)=>handleArrayChange('actions',idx,f,v)} onRemove={(idx)=>removeArrayItem('actions',idx)} />)}
-
                      <div className="flex justify-between mb-2 mt-6 pt-4 border-t"><h3 className="font-bold text-stone-700 flex gap-2"><Icon name="Zap" size={18}/> Реакции</h3><button onClick={()=>addArrayItem('reactions')} className="bg-stone-100 p-1 rounded"><Icon name="Plus" size={16}/></button></div>
                      {creature.reactions.map((t,i)=><ActionInput key={'re'+i} index={i} action={t} onChange={(idx,f,v)=>handleArrayChange('reactions',idx,f,v)} onRemove={(idx)=>removeArrayItem('reactions',idx)} />)}
                   </section>
                   
-                  {/* Details Editor */}
-                  <section className="bg-white p-5 rounded-xl shadow-sm border border-stone-200">
+                  <section className="bg-white/90 p-5 rounded-xl shadow-sm border border-stone-200">
                      {['senses','languages','cr','xp'].map(f=>(
                        <div key={f} className="flex gap-2 mb-2 items-center">
                          <span className="text-xs font-bold text-stone-500 w-20 capitalize">{f}</span>
                          <input type="text" value={creature[f]} onChange={(e)=>handleChange(f,e.target.value)} className="flex-1 border-b bg-transparent outline-none"/>
                        </div>
                      ))}
-                     <div className="mt-4 pt-2 border-t flex justify-between items-center">
-                        <span className="text-sm font-bold text-stone-600">Арт существа</span>
-                        <div className="flex gap-2">
-                           <button onClick={()=>fileInputRef.current.click()} className="text-xs bg-stone-200 px-2 py-1 rounded">Загрузить</button>
-                           <button onClick={handleRemoveImage} className="text-xs text-red-600 px-2 py-1">Удалить</button>
-                        </div>
-                        <input type="file" ref={fileInputRef} className="hidden" onChange={handleImageUpload} accept="image/*" />
-                     </div>
                   </section>
                 </div>
 
-                {/* --- PREVIEW (Right) --- */}
+                {/* PREVIEW */}
                 <div className="w-full xl:w-2/3 flex justify-center items-start print-full">
-                    
-                    {/* CARD CONTAINER */}
-                    <div className="w-[850px] max-w-full bg-[#fdf6e3] shadow-2xl rounded-lg border-4 border-double border-[#e8dcc5] text-[#58180d] font-serif relative print-no-shadow print-no-border print-full overflow-hidden">
-                        
-                        {/* Header Decoration */}
+                    <div id="card-preview" className="w-[850px] max-w-full bg-[#fdf6e3] shadow-2xl rounded-lg border-4 border-double border-[#e8dcc5] text-[#58180d] font-serif relative overflow-hidden">
                         <div className="h-2 bg-[#b52a1d] w-full"></div>
                         <div className="h-1 bg-[#e69a28] w-full mb-4"></div>
-
-                        {/* CONTENT WRAPPER */}
                         <div className="px-6 pb-6">
-
-                            {/* TOP HEADER */}
-                            <div className="flex justify-between items-center gap-4 mb-4">
+                            <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-6">
                                 <div className="flex-1 flex flex-col justify-center">
                                     <h1 className="text-4xl font-bold font-serif leading-tight tracking-wide break-words">{creature.name || "Имя Существа"}</h1>
                                     <p className="italic text-black font-sans text-base mt-1">{creature.sizeType}</p>
                                 </div>
-                                {creature.image && (
-                                    /* Image resized to approx 18 units (~72px/4.5rem) */
-                                    <div className="w-[4.5rem] h-[4.5rem] shrink-0 relative rounded-lg bg-[#fdf6e3] overflow-hidden">
-                                        <img src={creature.image} className="w-full h-full object-cover mix-blend-multiply" alt="Creature Art" />
-                                    </div>
-                                )}
+                                <div className="flex font-sans shrink-0 flex-wrap justify-end divide-x-2 divide-[#58180d]/20">
+                                    <HeaderStat icon="🛡️" label="КД" value={creature.ac} sub={creature.acSource} />
+                                    <HeaderStat 
+                                        icon="❤️" 
+                                        label="Хиты" 
+                                        value={creature.hp} 
+                                        sub={creature.hpFormula} 
+                                        onClick={() => handleRoll('Хиты', creature.hpFormula)}
+                                    />
+                                    <HeaderStat icon="🦶" label="Скор." value={creature.speed.split(',')[0]} sub={creature.speed} />
+                                    <HeaderStat 
+                                        icon="⚡" 
+                                        label="Иниц." 
+                                        value={formatMod(getMod(creature.dex))} 
+                                        sub="Бросок" 
+                                        onClick={() => handleRoll('Инициатива', '1к20'+formatMod(getMod(creature.dex)))} 
+                                    />
+                                </div>
                             </div>
-
                             <svg height="6" width="100%" className="mb-4 fill-[#922610]"><polyline points="0,0 850,3 0,6"></polyline></svg>
-
-                            {/* TWO COLUMNS LAYOUT */}
                             <div className="flex flex-col md:flex-row gap-8 items-stretch">
-                                
-                                {/* LEFT COLUMN */}
                                 <div className="md:w-[45%] font-sans text-sm text-[#922610] border-r-0 md:border-r-2 border-[#e69a28]/30 md:pr-6">
-                                    
-                                    {/* Core Stats */}
-                                    <div className="space-y-1 text-base mb-4 text-[#922610]">
-                                        <div className="flex justify-between border-b border-[#922610]/20 pb-1">
-                                            <span className="font-bold text-black">Класс Доспеха</span> 
-                                            <span className="text-black">{creature.ac} <span className="text-[#58180d] font-normal italic text-sm">({creature.acSource})</span></span>
-                                        </div>
-                                        <div className="flex justify-between border-b border-[#922610]/20 pb-1">
-                                            <span className="font-bold text-black">Хиты</span> 
-                                            <span className="text-black">{creature.hp} <span className="text-[#58180d] font-normal text-sm">({creature.hpFormula})</span></span>
-                                        </div>
-                                        <div className="flex justify-between border-b border-[#922610]/20 pb-1">
-                                            <span className="font-bold text-black">Скорость</span> 
-                                            <span className="text-black">{creature.speed}</span>
-                                        </div>
-                                        <div 
-                                            className="flex justify-between border-b border-[#922610]/20 pb-1 cursor-pointer hover:bg-[#e69a28]/20 interactive-hover transition-colors"
-                                            onClick={() => handleRoll('Инициатива', `1к20+${getMod(creature.dex)}`)}
-                                        >
-                                            <span className="font-bold text-black">Инициатива</span> 
-                                            <span className="text-black font-mono">{formatMod(getMod(creature.dex))}</span>
-                                        </div>
-                                    </div>
-
-                                    {/* Ability Scores - Clickable */}
                                     <div className="grid grid-cols-3 gap-y-3 gap-x-2 text-center mb-4 bg-[#e69a28]/10 p-3 rounded">
                                         {['str','dex','con','int','wis','cha'].map(s => {
                                             const mod = getMod(creature[s]);
                                             return (
                                                 <div key={s} className="flex flex-col items-center">
-                                                    <div 
-                                                        className="font-bold text-base uppercase text-[#58180d] cursor-pointer hover:text-red-600 interactive-hover"
-                                                        onClick={() => handleRoll(`Проверка: ${statNames[s]}`, `1к20+${mod}`)}
-                                                    >
-                                                        {statNames[s]}
-                                                    </div>
+                                                    <div className="font-bold text-base uppercase text-[#58180d] interactive-hover" onClick={() => handleRoll(`Проверка: ${statNames[s]}`, `1к20${formatMod(mod)}`)}>{statNames[s]}</div>
                                                     <div className="text-black font-normal text-base">{creature[s]} ({formatMod(mod)})</div>
-                                                    <div 
-                                                        className="mt-1 text-sm text-[#58180d] font-bold bg-[#fdf6e3] px-3 py-0.5 rounded-full border border-[#58180d]/40 shadow-sm cursor-pointer hover:bg-white interactive-hover"
-                                                        onClick={() => handleRoll(`Спасбросок: ${statNames[s]}`, `1к20${getSaveVal(s)}`)}
-                                                    >
-                                                        Спас: {getSaveVal(s)}
-                                                    </div>
+                                                    <div className="mt-1 text-sm text-[#58180d] font-bold bg-[#fdf6e3] px-3 py-0.5 rounded-full border border-[#58180d]/40 shadow-sm interactive-hover" onClick={() => handleRoll(`Спасбросок: ${statNames[s]}`, `1к20${getSaveVal(s)}`)}>Спас: {getSaveVal(s)}</div>
                                                 </div>
                                             )
                                         })}
                                     </div>
-
-                                    {/* Skills List - Clickable */}
                                     {(creature.skillsList || []).length > 0 && (
-                                        <div className="mb-4 text-black">
-                                            <span className="font-bold text-[#58180d] block mb-1">Навыки</span>
-                                            <div className="flex flex-col gap-1">
-                                                {creature.skillsList.map((sk, i) => (
-                                                    <div 
-                                                        key={i} 
-                                                        className="flex justify-between text-sm px-2 py-0.5 rounded hover:bg-[#e69a28]/20 cursor-pointer interactive-hover transition-colors"
-                                                        onClick={() => handleRoll(`Навык: ${sk.name}`, `1к20+${sk.val}`)}
-                                                    >
-                                                        <span>{sk.name}</span>
-                                                        <span className="font-mono">{formatMod(sk.val)}</span>
-                                                    </div>
-                                                ))}
-                                            </div>
+                                        <div className="mb-4 text-black"><span className="font-bold text-[#58180d] block mb-1">Навыки</span>
+                                            <div className="flex flex-col gap-1">{creature.skillsList.map((sk, i) => (<div key={i} className="flex justify-between text-sm px-2 py-0.5 rounded hover:bg-[#e69a28]/20 cursor-pointer interactive-hover" onClick={() => handleRoll(`Навык: ${sk.name}`, `1к20${formatMod(sk.val)}`)}><span>{sk.name}</span><span className="font-mono">{formatMod(sk.val)}</span></div>))}</div>
                                         </div>
                                     )}
-
-                                    {/* Senses & Langs */}
                                     <div className="space-y-1 mb-4 text-black">
                                         {creature.senses && <div className="leading-tight"><span className="font-bold text-[#58180d]">Чувства</span> {creature.senses}</div>}
                                         {creature.languages && <div className="leading-tight"><span className="font-bold text-[#58180d]">Языки</span> {creature.languages}</div>}
-                                        <div className="mt-2 flex gap-4 text-[#58180d]">
-                                            <span className="font-bold">Опасность {creature.cr}</span>
-                                            <span>({creature.xp} XP)</span>
-                                            <span>Бонус +{profBonus}</span>
-                                        </div>
+                                        <div className="mt-2 flex gap-4 text-[#58180d]"><span className="font-bold">Опасность {creature.cr}</span><span>({creature.xp} XP)</span><span>Бонус +{profBonus}</span></div>
                                     </div>
-
-                                    {/* Traits (Passive) */}
-                                    {creature.traits.length > 0 && (
-                                        <div className="space-y-3 mt-4 border-t border-[#922610]/30 pt-4">
-                                            {creature.traits.map((trait, i) => (
-                                                <div key={i} className="leading-snug text-black">
-                                                    <span className="font-bold italic text-[#58180d]">{trait.name}.</span>
-                                                    <RichText text={trait.desc} className="inline ml-1" />
-                                                    {trait.rolls && trait.rolls.length > 0 && (
-                                                        <div className="flex flex-wrap gap-2 mt-1">
-                                                            {trait.rolls.map((r, ri) => (
-                                                                <button 
-                                                                    key={ri}
-                                                                    className="roll-btn text-xs bg-[#58180d] text-[#fdf6e3] px-2 py-0.5 rounded hover:bg-red-900 transition-colors flex items-center gap-1 leading-tight"
-                                                                    onClick={() => handleRoll(r.label || trait.name, r.formula)}
-                                                                >
-                                                                    <Icon name="D20" size={12}/>
-                                                                    <div className="flex flex-col items-start">
-                                                                       <span>{r.label}</span>
-                                                                       <span className="text-[9px] opacity-80">{r.formula}</span>
-                                                                    </div>
-                                                                </button>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
+                                    {creature.traits.map((trait, i) => {
+                                        return (
+                                            <div key={i} className="mb-2 leading-snug text-black">
+                                                <span className="font-bold italic text-[#58180d]">{trait.name}.</span> <RichText text={trait.desc} />
+                                                {trait.rolls && trait.rolls.length > 0 && (
+                                                    <div className="flex flex-wrap gap-2 mt-1">
+                                                        {trait.rolls.map((roll, ri) => (
+                                                            <button 
+                                                                key={ri} 
+                                                                className="text-xs bg-[#58180d] text-[#fdf6e3] px-2 py-0.5 rounded hover:bg-red-900 flex gap-1 items-center" 
+                                                                onClick={() => handleRoll(roll.label, roll.formula)}
+                                                            >
+                                                                <Icon name="D20"/> {roll.label}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
                                 </div>
-
-                                {/* RIGHT COLUMN */}
                                 <div className="md:w-[55%] flex flex-col gap-6">
-                                    
-                                    {/* Actions */}
                                     {creature.actions.length > 0 && (
                                         <div>
                                             <h3 className="text-2xl font-serif text-[#58180d] border-b-2 border-[#58180d] mb-3 pb-1">Действия</h3>
                                             <div className="space-y-4 font-sans text-black text-sm leading-relaxed">
-                                                {creature.actions.map((act, i) => (
-                                                    <div key={i}>
-                                                        <span className="font-bold italic text-[#58180d] text-base">{act.name}.</span>
-                                                        <RichText text={act.desc} className="inline ml-1" />
-                                                        
-                                                        {act.rolls && act.rolls.length > 0 && (
-                                                            <div className="flex flex-wrap gap-2 mt-2">
-                                                                {act.rolls.map((r, ri) => (
-                                                                    <button 
-                                                                        key={ri}
-                                                                        className="roll-btn text-xs font-bold border border-[#58180d] text-[#58180d] px-2 py-1 rounded hover:bg-[#58180d] hover:text-[#fdf6e3] transition-colors flex items-center gap-1 shadow-sm leading-tight"
-                                                                        onClick={() => handleRoll(r.label || act.name, r.formula)}
-                                                                    >
-                                                                        <Icon name="D20" size={14}/>
-                                                                        <div className="flex flex-col items-start">
-                                                                           <span>{r.label}</span>
-                                                                           <span className="text-[9px] font-normal opacity-75">{r.formula}</span>
-                                                                        </div>
-                                                                    </button>
-                                                                ))}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                ))}
+                                                {creature.actions.map((act, i) => {
+                                                    return (
+                                                        <div key={i}>
+                                                            <span className="font-bold italic text-[#58180d] text-base">{act.name}.</span> <RichText text={act.desc} />
+                                                            {act.rolls && act.rolls.length > 0 && (
+                                                                <div className="flex flex-wrap gap-2 mt-2">
+                                                                    {act.rolls.map((roll, ri) => (
+                                                                        <button 
+                                                                            key={ri} 
+                                                                            className="text-xs font-bold border border-[#58180d] text-[#58180d] px-2 py-1 rounded hover:bg-[#58180d] hover:text-[#fdf6e3] transition-colors inline-flex items-center gap-1 shadow-sm leading-none text-left" 
+                                                                            onClick={() => handleRoll(roll.label, roll.formula)}
+                                                                        >
+                                                                            <Icon name="D20"/> 
+                                                                            <div>
+                                                                                <span>{roll.label}</span>
+                                                                                <span className="block text-[9px] opacity-75 font-normal">{roll.formula}</span>
+                                                                            </div>
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
                                             </div>
                                         </div>
                                     )}
-
-                                    {/* Reactions */}
                                     {creature.reactions.length > 0 && (
                                         <div>
                                             <h3 className="text-2xl font-serif text-[#58180d] border-b-2 border-[#58180d] mb-3 pb-1">Реакции</h3>
                                             <div className="space-y-4 font-sans text-black text-sm leading-relaxed">
-                                                {creature.reactions.map((act, i) => (
-                                                    <div key={i}>
-                                                        <span className="font-bold italic text-[#58180d] text-base">{act.name}.</span>
-                                                        <RichText text={act.desc} className="inline ml-1" />
-                                                        
-                                                         {act.rolls && act.rolls.length > 0 && (
-                                                            <div className="flex flex-wrap gap-2 mt-2">
-                                                                {act.rolls.map((r, ri) => (
-                                                                    <button 
-                                                                        key={ri}
-                                                                        className="roll-btn text-xs font-bold border border-[#58180d] text-[#58180d] px-2 py-1 rounded hover:bg-[#58180d] hover:text-[#fdf6e3] transition-colors flex items-center gap-1 shadow-sm leading-tight"
-                                                                        onClick={() => handleRoll(r.label || act.name, r.formula)}
-                                                                    >
-                                                                        <Icon name="D20" size={14}/> 
-                                                                        <div className="flex flex-col items-start">
-                                                                           <span>{r.label}</span>
-                                                                           <span className="text-[9px] font-normal opacity-75">{r.formula}</span>
-                                                                        </div>
-                                                                    </button>
-                                                                ))}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                ))}
+                                                {creature.reactions.map((act, i) => {
+                                                    return (
+                                                        <div key={i}>
+                                                            <span className="font-bold italic text-[#58180d] text-base">{act.name}.</span> <RichText text={act.desc} />
+                                                            {act.rolls && act.rolls.length > 0 && (
+                                                                <div className="flex flex-wrap gap-2 mt-2">
+                                                                    {act.rolls.map((roll, ri) => (
+                                                                        <button 
+                                                                            key={ri} 
+                                                                            className="text-xs font-bold border border-[#58180d] text-[#58180d] px-2 py-1 rounded hover:bg-[#58180d] hover:text-[#fdf6e3] transition-colors inline-flex items-center gap-1 shadow-sm leading-none text-left" 
+                                                                            onClick={() => handleRoll(roll.label, roll.formula)}
+                                                                        >
+                                                                            <Icon name="D20"/> 
+                                                                            <div>
+                                                                                <span>{roll.label}</span>
+                                                                                <span className="block text-[9px] opacity-75 font-normal">{roll.formula}</span>
+                                                                            </div>
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
                                             </div>
                                         </div>
                                     )}
                                 </div>
                             </div>
                         </div>
-
                         <div className="h-1 bg-[#e69a28] w-full mt-2"></div>
                         <div className="h-2 bg-[#b52a1d] w-full"></div>
                     </div>
                 </div>
               </div>
 
-              {/* --- ROLL RESULT RIBBON --- */}
+              {/* RIBBON */}
               <div className="fixed bottom-4 right-4 flex flex-col-reverse gap-2 z-50 pointer-events-none">
                   {rolls.map(roll => (
-                      <div key={roll.id} className={`w-80 bg-stone-900 text-stone-100 p-4 rounded-lg shadow-2xl border-l-4 ${roll.isPinned ? 'border-yellow-500' : 'border-red-600'} dice-anim pointer-events-auto`}>
+                      <div key={roll.id} className={'w-80 bg-stone-900 text-stone-100 p-4 rounded-lg shadow-2xl border-l-4 pointer-events-auto dice-anim ' + (roll.isPinned ? 'border-yellow-500' : 'border-red-600')}>
                           <div className="flex justify-between items-start mb-2">
                               <span className="text-xs uppercase font-bold text-stone-400">{roll.label}</span>
                               <div className="flex gap-2">
-                                  <button onClick={() => togglePin(roll.id)} className={`${roll.isPinned ? 'text-yellow-500' : 'text-stone-600 hover:text-stone-400'}`} title={roll.isPinned ? "Открепить" : "Закрепить"}><Icon name="Pin" size={14}/></button>
-                                  <button onClick={() => removeRoll(roll.id)} className="text-stone-500 hover:text-white"><Icon name="Trash2" size={14}/></button>
+                                  <button onClick={() => setRolls(p => p.map(r => r.id===roll.id ? {...r, isPinned: !r.isPinned} : r))} className={roll.isPinned ? 'text-yellow-500' : 'text-stone-600 hover:text-stone-400'}><Icon name="Pin"/></button>
+                                  <button onClick={() => setRolls(p => p.filter(r => r.id!==roll.id))} className="text-stone-500 hover:text-white"><Icon name="Trash2"/></button>
                               </div>
                           </div>
-                          {roll.error ? (
-                               <div className="text-red-400 font-bold">{roll.error}</div>
-                          ) : (
-                              <>
-                                  <div className="text-3xl font-bold text-white mb-1">{roll.total}</div>
-                                  <div className="text-xs text-stone-400 font-mono break-all">{roll.log}</div>
-                                  <div className="text-[10px] text-stone-500 mt-1 text-right">{roll.formula}</div>
-                              </>
-                          )}
+                          {roll.error ? <div className="text-red-400 font-bold">{roll.error}</div> : <><div className={"text-3xl font-bold mb-1 " + roll.colorClass}>{roll.total}</div><div className="text-xs text-stone-400 font-mono break-all">{roll.log}</div><div className="text-[10px] text-stone-500 mt-1 text-right">{roll.formula}</div></>}
                       </div>
                   ))}
               </div>
-
             </div>
           );
         }
